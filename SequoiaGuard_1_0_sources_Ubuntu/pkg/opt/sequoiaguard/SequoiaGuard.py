@@ -10,6 +10,9 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
+import urllib.request
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -48,6 +51,31 @@ def lire_mdp(p):
         return (p.get("cle") and Secret.password_lookup_sync(SCHEMA, {"cle": p["cle"]}, None)) or ""
     except GLib.Error:
         return ""
+
+
+PAGE_MAJ = "https://github.com/Philippe-LEV/SequoiaGuard/releases/latest"
+API_MAJ = "https://api.github.com/repos/Philippe-LEV/SequoiaGuard/releases/latest"
+
+
+def version_nombres(texte):
+    """« v1.2.0 » -> (1, 2) : les zéros finaux ne comptent pas."""
+    nombres = [int(n) for n in re.findall(r"\d+", texte)]
+    while nombres and not nombres[-1]:
+        nombres.pop()
+    return tuple(nombres)
+
+
+def chercher_version():
+    """Numéro de la dernière Release publiée sur GitHub."""
+    requete = urllib.request.Request(API_MAJ, headers={"User-Agent": "SequoiaGuard/" + VERSION})
+    with urllib.request.urlopen(requete, timeout=10) as reponse:
+        return str(json.load(reponse)["tag_name"]).lstrip("vV")
+
+
+def ordre_alpha(element):
+    """Clé de tri des tâches : sans tenir compte des majuscules ni des accents."""
+    nom = unicodedata.normalize("NFKD", element[0].casefold())
+    return "".join(c for c in nom if not unicodedata.combining(c))
 
 
 class Administrateur:
@@ -108,7 +136,7 @@ class Fenetre(Gtk.ApplicationWindow):
         except (OSError, ValueError):
             self.options = {}
         premier = "demarrage" not in self.options
-        for cle in ("demarrage", "reduire", "manquees", "progression", "alerte_miroir"):
+        for cle in ("demarrage", "reduire", "manquees", "progression", "alerte_miroir", "maj"):
             self.options.setdefault(cle, True)
         for cle in ("admin", ):
             self.options.setdefault(cle, False)  # décochés par défaut
@@ -154,6 +182,9 @@ class Fenetre(Gtk.ApplicationWindow):
         menu.pack_start(Gtk.Separator(), False, False, 4)
         bouton(menu, T('Paramètres'), lambda: self.aller("options"))
         bouton(menu, T('À propos'), self.a_propos, fin=True)
+        # affiché seulement quand une nouvelle version existe
+        self.bouton_maj = bouton(menu, "", self.ouvrir_maj, fin=True)
+        self.bouton_maj.set_no_show_all(True)
         racine.pack_start(menu, False, False, 0)
         zone = vertical(10)
         racine.pack_start(zone, True, True, 0)
@@ -196,6 +227,8 @@ class Fenetre(Gtk.ApplicationWindow):
         GLib.timeout_add(150, self.animer)
         GLib.timeout_add_seconds(20, self.planifier)
         self.rattrapage(datetime.now())
+        if self.options["maj"]:  # laisse le réseau se mettre en place
+            GLib.timeout_add_seconds(15, lambda: self.verifier_maj() or False)
 
     # --- pages ---------------------------------------------------------
     def page_taches(self):
@@ -336,7 +369,8 @@ class Fenetre(Gtk.ApplicationWindow):
                 ("manquees", T('Exécuter les tâches manquées (10 minutes après le démarrage)')),
                 ("admin", T("Lancer en administrateur (mot de passe demandé à l'ouverture)")),
                 ("progression", T('Progression exacte (toutes les sauvegardes, mesure les fichiers avant)')),
-                ("alerte_miroir", T('Notifier si un miroir dépasse le seuil (toutes les sauvegardes)'))):
+                ("alerte_miroir", T('Notifier si un miroir dépasse le seuil (toutes les sauvegardes)')),
+                ("maj", T('Rechercher les mises à jour au lancement'))):
             c = Gtk.CheckButton(label=texte, active=self.options.get(cle, False))
             c.connect("toggled", lambda *_: self.changer_options())
             page.pack_start(c, False, False, 0)
@@ -364,9 +398,40 @@ class Fenetre(Gtk.ApplicationWindow):
         self.seuil_min.connect("value-changed", lambda *_: self.changer_seuil_min())
         rangee.pack_start(self.seuil_min, False, False, 0)
         page.pack_start(rangee, False, False, 0)
+        bouton(page, T('Rechercher une mise à jour maintenant'), lambda: self.verifier_maj(True))
         page.pack_start(Gtk.Label(
             label=T('Les sauvegardes programmées ne se lancent que si SequoiaGuard est ouvert ou réduit.'), xalign=0, wrap=True), False, False, 8)
         self.pile.add_titled(page, "options", T('Paramètres'))
+
+    def verifier_maj(self, manuel=False):
+        def chercher():
+            try:
+                GLib.idle_add(self.resultat_maj, chercher_version(), None, manuel)
+            except Exception as e:  # réseau absent, aucune Release…
+                GLib.idle_add(self.resultat_maj, None, str(e), manuel)
+
+        threading.Thread(target=chercher, daemon=True).start()
+
+    def resultat_maj(self, version, erreur, manuel):
+        if erreur:
+            if manuel:
+                self.dialogue(T('Recherche de mise à jour impossible : {e}', e=erreur), genre=Gtk.MessageType.ERROR)
+        elif version_nombres(version) > version_nombres(VERSION):
+            texte = T('Nouvelle version disponible : {v}', v=version)
+            self.bouton_maj.set_label(texte)
+            self.bouton_maj.show()
+            self.notifier(texte)
+            if manuel:
+                self.dialogue(texte)
+        elif manuel:
+            self.dialogue(T('SequoiaGuard est à jour.'))
+        return False
+
+    def ouvrir_maj(self):
+        try:
+            Gio.AppInfo.launch_default_for_uri(PAGE_MAJ, None)
+        except GLib.Error as e:
+            self.dialogue(str(e), genre=Gtk.MessageType.ERROR)
 
     def a_propos(self):
         d = Gtk.AboutDialog(
@@ -582,7 +647,7 @@ class Fenetre(Gtk.ApplicationWindow):
         for enfant in self.cartes.get_children():
             self.cartes.remove(enfant)
         self.cartes.pack_start(titre(T('Mes tâches')), False, False, 0)
-        for nom, p in self.taches.items():
+        for nom, p in sorted(self.taches.items(), key=ordre_alpha):
             cadre = Gtk.Frame(label=nom)
             boite = vertical(8)
             cadre.add(boite)

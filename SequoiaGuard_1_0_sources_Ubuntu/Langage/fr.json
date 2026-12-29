@@ -264,5 +264,11 @@
     "Mot de passe incorrect.": "Mot de passe incorrect.",
     "ERREUR : mot de passe introuvable. Ouvrez la tâche et redéfinissez-le.": "ERREUR : mot de passe introuvable. Ouvrez la tâche et redéfinissez-le.",
     "chiffrement de l'index impossible": "chiffrement de l'index impossible"
-  }
+  },
+  "Rechercher les mises à jour au lancement": "Rechercher les mises à jour au lancement",
+  "Rechercher une mise à jour maintenant": "Rechercher une mise à jour maintenant",
+  "Recherche de mise à jour impossible : {e}": "Recherche de mise à jour impossible : {e}",
+  "Nouvelle version disponible : {v}": "Nouvelle version disponible : {v}",
+  "Ouvrir la page de téléchargement ?": "Ouvrir la page de téléchargement ?",
+  "SequoiaGuard est à jour.": "SequoiaGuard est à jour."
 }

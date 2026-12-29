@@ -264,5 +264,11 @@
     "Mot de passe incorrect.": "Wrong password.",
     "ERREUR : mot de passe introuvable. Ouvrez la tâche et redéfinissez-le.": "ERROR: password not found. Open the task and set it again.",
     "chiffrement de l'index impossible": "could not encrypt the index"
-  }
+  },
+  "Rechercher les mises à jour au lancement": "Check for updates at startup",
+  "Rechercher une mise à jour maintenant": "Check for updates now",
+  "Recherche de mise à jour impossible : {e}": "Could not check for updates: {e}",
+  "Nouvelle version disponible : {v}": "New version available: {v}",
+  "Ouvrir la page de téléchargement ?": "Open the download page?",
+  "SequoiaGuard est à jour.": "SequoiaGuard is up to date."
 }

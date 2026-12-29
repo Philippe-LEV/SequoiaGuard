@@ -19,6 +19,8 @@ import tarfile
 import tempfile
 import threading
 import time
+import unicodedata
+import urllib.request
 import zipfile
 import tkinter as tk
 from datetime import datetime, timedelta
@@ -217,6 +219,31 @@ def powershell(script):
     if r.returncode:
         raise OSError(r.stderr.strip() or T('échec de PowerShell'))
     return r.stdout.strip()
+
+
+PAGE_MAJ = "https://github.com/Philippe-LEV/SequoiaGuard/releases/latest"
+API_MAJ = "https://api.github.com/repos/Philippe-LEV/SequoiaGuard/releases/latest"
+
+
+def version_nombres(texte):
+    """« v1.2.0 » -> (1, 2) : les zéros finaux ne comptent pas."""
+    nombres = [int(n) for n in re.findall(r"\d+", texte)]
+    while nombres and not nombres[-1]:
+        nombres.pop()
+    return tuple(nombres)
+
+
+def chercher_version():
+    """Numéro de la dernière Release publiée sur GitHub."""
+    requete = urllib.request.Request(API_MAJ, headers={"User-Agent": "SequoiaGuard/" + VERSION})
+    with urllib.request.urlopen(requete, timeout=10) as reponse:
+        return str(json.load(reponse)["tag_name"]).lstrip("vV")
+
+
+def ordre_alpha(element):
+    """Clé de tri des tâches : sans tenir compte des majuscules ni des accents."""
+    nom = unicodedata.normalize("NFKD", element[0].casefold())
+    return "".join(c for c in nom if not unicodedata.combining(c))
 
 
 class Cliches:
@@ -1520,7 +1547,7 @@ class Application(tk.Tk):
         except (OSError, ValueError):
             self.options = {}
         premier = "demarrage" not in self.options
-        for cle in ("demarrage", "reduire", "manquees", "progression", "alerte_miroir"):
+        for cle in ("demarrage", "reduire", "manquees", "progression", "alerte_miroir", "maj"):
             self.options.setdefault(cle, True)
         for cle in ("admin", "vss"):
             self.options.setdefault(cle, False)  # décochés par défaut
@@ -1576,6 +1603,9 @@ class Application(tk.Tk):
         tk.Frame(menu, height=1, bg="#6b7280").pack(fill="x", padx=12, pady=8)
         entree(T('Paramètres'), lambda: self.montrer("options"))
         entree(T('À propos'), self.a_propos, "bottom")
+        # affiché seulement quand une nouvelle version existe
+        self.bouton_maj = tk.Button(menu, command=self.ouvrir_maj, bd=0, padx=16, pady=10,
+                                    bg="#2f6f43", fg="white", wraplength=150)
 
         zone = ttk.Frame(self, padding=10)
         zone.pack(side="left", fill="both", expand=True)
@@ -1616,6 +1646,14 @@ class Application(tk.Tk):
                          lambda ev: toile.configure(scrollregion=toile.bbox("all")))
         toile.bind("<Configure>",
                    lambda ev: toile.itemconfigure(fenetre, width=ev.width))
+
+        def molette(ev):
+            # Molette sur la liste des tâches, seulement si elle dépasse la fenêtre
+            if str(ev.widget).startswith(str(toile)) and toile.yview() != (0.0, 1.0):
+                toile.yview_scroll(-1 if ev.delta > 0 else 1, "units")
+
+        toile.configure(yscrollincrement=40)
+        self.bind_all("<MouseWheel>", molette, add="+")
 
         # Page de modification d'un profil
         page = self.pages["edition"]
@@ -1725,7 +1763,8 @@ class Application(tk.Tk):
                 ("reduire", T('Réduire dans la zone de notification à la fermeture')),
                 ("manquees", T('Exécuter les tâches manquées (10 minutes après le démarrage)')),
                 ("progression", T('Progression exacte (toutes les sauvegardes, mesure les fichiers avant)')),
-                ("alerte_miroir", T('Notifier si un miroir dépasse le seuil (toutes les sauvegardes)'))]
+                ("alerte_miroir", T('Notifier si un miroir dépasse le seuil (toutes les sauvegardes)')),
+                ("maj", T('Rechercher les mises à jour au lancement'))]
         if os.name == "nt":
             choix_options.append(("admin", T('Lancer en administrateur')))
             choix_options.append(("vss", T('Fichiers ouverts : utiliser Shadow Copy (administrateur requis)')))
@@ -1764,6 +1803,8 @@ class Application(tk.Tk):
         for c in self.champs_seuil:  # affiche la valeur retenue en quittant le champ
             for evenement in ("<Return>", "<FocusOut>"):
                 c.bind(evenement, lambda ev: self.afficher_seuils())
+        ttk.Button(page, text=T('Rechercher une mise à jour maintenant'),
+                   command=lambda: self.verifier_maj(True)).pack(anchor="w", pady=(8, 0))
         ttk.Label(page, text=T('Les sauvegardes programmées ne se lancent que si SequoiaGuard est ouvert ou réduit.'), wraplength=520).pack(anchor="w", pady=8)
 
         self.protocol("WM_DELETE_WINDOW", self.croix)
@@ -1796,6 +1837,44 @@ class Application(tk.Tk):
         self.after(200, self.ecouter)
         self.after(2000, self.planifier)
         self.rattrapage(datetime.now())
+        if self.options["maj"]:  # laisse le réseau et l'icône se mettre en place
+            self.after(15000, self.verifier_maj)
+
+    def verifier_maj(self, manuel=False):
+        resultat = queue.Queue()
+
+        def chercher():
+            try:
+                resultat.put((chercher_version(), None))
+            except Exception as e:  # réseau absent, aucune Release…
+                resultat.put((None, e))
+
+        def attendre():
+            if resultat.empty():
+                self.after(200, attendre)
+                return
+            version, erreur = resultat.get()
+            if erreur:
+                if manuel:
+                    messagebox.showwarning("SequoiaGuard", T('Recherche de mise à jour impossible : {e}', e=erreur))
+            elif version_nombres(version) > version_nombres(VERSION):
+                texte = T('Nouvelle version disponible : {v}', v=version)
+                self.bouton_maj["text"] = texte
+                self.bouton_maj.pack(fill="x", side="bottom")
+                self.notifier(texte)
+                if manuel and messagebox.askyesno("SequoiaGuard", texte + "\n" + T('Ouvrir la page de téléchargement ?')):
+                    self.ouvrir_maj()
+            elif manuel:
+                messagebox.showinfo("SequoiaGuard", T('SequoiaGuard est à jour.'))
+
+        threading.Thread(target=chercher, daemon=True).start()
+        attendre()
+
+    def ouvrir_maj(self):
+        if os.name == "nt":  # par l'Explorateur : le navigateur n'hérite pas des droits administrateur
+            subprocess.Popen(["explorer.exe", PAGE_MAJ])
+        else:
+            subprocess.Popen(["xdg-open", PAGE_MAJ])
 
     def creer_icone(self):
         if not pystray:
@@ -2378,7 +2457,7 @@ class Application(tk.Tk):
         for carte in self.cartes.winfo_children():
             carte.destroy()
         etat = "disabled" if self.en_cours else "normal"
-        for nom, p in self.profils.items():
+        for nom, p in sorted(self.profils.items(), key=ordre_alpha):
             carte = ttk.LabelFrame(self.cartes, text=nom, padding=10)
             carte.pack(fill="x", pady=4, padx=(0, 6))
             resume = ttk.Label(carte, text=T('{v} dossier(s), {v2} emplacement(s)\n', v=len(p['sources']), v2=len(p['destinations'])) + self.resume(p))

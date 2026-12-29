@@ -42,3 +42,38 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\SequoiaGuard.exe"; Description: "{cm:LaunchProgram,SequoiaGuard}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// Ferme SequoiaGuard (même réduit près de l'horloge) avant d'installer ou de désinstaller
+function Ouvert(): Boolean;
+var R: Integer;
+begin
+  Result := Exec(ExpandConstant('{cmd}'),
+    '/C tasklist /FI "IMAGENAME eq SequoiaGuard.exe" | find /I "SequoiaGuard.exe"',
+    '', SW_HIDE, ewWaitUntilTerminated, R) and (R = 0);
+end;
+
+function Fermer(): Boolean;
+var R: Integer;
+begin
+  Result := True;
+  if not Ouvert() then exit;
+  Result := SuppressibleMsgBox('SequoiaGuard est ouvert et va être fermé. Une sauvegarde en cours sera interrompue. Continuer ?',
+    mbConfirmation, MB_YESNO, IDYES) = IDYES;
+  if Result then
+  begin
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM SequoiaGuard.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
+    Sleep(1500);
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if not Fermer() then Result := 'Installation annulée : SequoiaGuard est resté ouvert.';
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := Fermer();
+end;
