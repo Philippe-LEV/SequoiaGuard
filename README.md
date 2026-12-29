@@ -19,8 +19,6 @@ La sauvegarde de vos dossiers, simple et programmable, pour Windows et Ubuntu.
 
 **Mot de passe oublié : les sauvegardes protégées sont irrécupérables.**
 
-Pour compiler sous Windows (Python 3.14 ou plus récent) : `construire_exe.bat`, puis `SequoiaGuard.iss` avec Inno Setup.
-
 ## Utilisation
 
 Voir le [mode d’emploi (PDF)](Mode_d_emploi_SequoiaGuard.pdf).
