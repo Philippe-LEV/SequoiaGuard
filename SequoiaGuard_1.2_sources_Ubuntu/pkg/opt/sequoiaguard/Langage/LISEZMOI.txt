@@ -1,0 +1,11 @@
+TRADUIRE SEQUOIAGUARD
+
+1. Copiez fr.json sous un nouveau nom, par exemple en.json.
+2. Remplacez "Français" (ligne "_langue") par le nom de la langue, par exemple "English".
+3. Dans "textes", ne modifiez que le texte de DROITE (après les deux-points).
+   Le texte de gauche sert de repère au programme.
+4. Gardez tels quels les repères entre accolades ({dest}, {v:.1f}...), les balises et les \n.
+5. Enregistrez en UTF-8, relancez SequoiaGuard, puis choisissez la langue dans Paramètres.
+
+Un texte absent ou vide s'affiche en français.
+Les noms des archives (complète, différentielle, INCOMPLET) restent en français.
