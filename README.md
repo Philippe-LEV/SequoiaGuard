@@ -1,36 +1,50 @@
 # SequoiaGuard
 
-La sauvegarde de vos dossiers, simple et programmable, pour Windows et Ubuntu.
+**Philippe LEVEQUE, [licence MIT](license.html). Avec l’aide de Claude AI.**
 
-- Sauvegardes manuelles ou programmées
-- Copie simple ou archives 7z, tar.zst, ZIP
-- Sauvegardes complètes ou différentielles
-- Mot de passe facultatif pour les archives 7z (contenu et noms des fichiers chiffrés)
-- Restauration intégrée
-- Windows et Ubuntu, interface traduisible
-- Aucune collecte de données
+Application de sauvegarde de dossiers pour Windows et Ubuntu (GTK).
 
-![Mes tâches](images/taches.png)
+![Liste des tâches](images/taches.png)
+
+## Fonctions
+
+- Des tâches de sauvegarde : plusieurs dossiers et fichiers vers un ou plusieurs emplacements.
+- Lancement manuel, quotidien, hebdomadaire ou mensuel, avec rattrapage des sauvegardes manquées.
+- Archives 7z, tar.zst ou ZIP, ou copie sans compression.
+- Sauvegarde complète ou différentielle, protection par mot de passe en 7z.
+- Restauration classée par emplacement de sauvegarde.
+- Taille des données, espace libre, journal et notifications.
 
 ## Installation
 
-- **Windows** : téléchargez l’installateur dans les Releases du dépôt, puis lancez-le.
-- **Ubuntu** : `sudo apt install ./sequoiaguard_1_0_all.deb`
+Téléchargez la [dernière version](https://github.com/Philippe-LEV/SequoiaGuard/releases/latest).
 
-**Mot de passe oublié : les sauvegardes protégées sont irrécupérables.**
+- Windows : lancez `SequoiaGuard_Setup_1.3.exe`.
+- Ubuntu : dans le dossier du paquet, lancez la commande ci-dessous.
 
-## Utilisation
+```
+sudo apt install ./sequoiaguard_1_3_all.deb
+```
 
-Voir le [mode d’emploi (PDF)](Mode_d_emploi_SequoiaGuard.pdf).
+## Préparer une tâche
+
+![Dossiers et sous-dossiers](images/liste_dossiers.png)
+
+![Réglages d’une tâche](images/reglage_tache.png)
+
+## Restauration
+
+![Restaurer](images/restaurer.png)
+
+## Paramètres
 
 ![Paramètres](images/parametres.png)
 
-## Traductions
+## Documents
 
-Copiez `fr.json` (dossier `Langage`), traduisez les valeurs et ajoutez-le au même dossier.
+- [Mode d’emploi (PDF)](Mode_emploi_SequoiaGuard.pdf)
+- [Licence](license.html), [confidentialité](privacy.html), [conditions d’utilisation](terms.html)
 
-## Informations
+## Licence
 
-[Licence MIT](LICENSE) · [Confidentialité](privacy.html) · [Conditions](terms.html)
-
-Réalisé par Philippe LEVEQUE avec l’aide de Claude AI. Inclut 7-Zip © Igor Pavlov (version Windows).
+© 2026 Philippe LEVEQUE. Distribué sous [licence MIT](license.html). Avec l’aide de Claude AI.
