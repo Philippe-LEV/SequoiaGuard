@@ -239,8 +239,17 @@ def exclu(nom, motifs):
     return any(fnmatch.fnmatch(nom.lower(), m.lower()) for m in motifs)
 
 
+def est_avertissement(texte):
+    """Disque indisponible, sans autre erreur : en orange, sans alerte."""
+    return (not texte.startswith(T('ERREUR'))
+            and not re.search(r"\b[1-9]\d* " + re.escape(T("erreur")), texte)
+            and any(T(m).lower() in texte.lower() for m in ('disque indisponible', 'emplacement(s) indisponible(s)')))
+
+
 def est_erreur(texte):
     """Vrai si la ligne du journal doit apparaître en rouge."""
+    if est_avertissement(texte):
+        return False
     return (texte.startswith(T('ERREUR'))
             or any(m in texte for m in (T('impossible'), T('refusés'), T('indisponible'), T('incomplète')))
             or bool(re.search(r"\b[1-9]\d* " + re.escape(T("erreur")), texte)))
@@ -1288,6 +1297,7 @@ def sauvegarder(sources, destinations, simulation, stop, msg, zips, nom, exclus=
     suivi.ignores = {cle_chemin(c) for c in r.get("ignores", ())}
     suivi.differentielle, suivi.cycle = r.get("differentielle", False), r.get("cycle", 7)
     suivi.chemins = noms_origine(sources) if r.get("chemins") else {}
+    absents = []  # emplacements débranchés
     try:
         msg((T('Simulation') if simulation else T('Début')) + T(' : tâche « {nom} »', nom=nom))
         if simulation:
@@ -1296,7 +1306,8 @@ def sauvegarder(sources, destinations, simulation, stop, msg, zips, nom, exclus=
         zippees, miroirs = [], []
         for dest in destinations:
             if not os.path.isdir(dest):
-                suivi.erreur(T('destination absente (disque débranché ?) : {dest}', dest=dest))
+                absents.append(dest)  # un avertissement, pas une erreur
+                msg(T('Disque indisponible : {dest} (non sauvegardé)', dest=dest))
             else:
                 (zippees if dest in zips else miroirs).append(dest)
         plan = None
@@ -1316,7 +1327,10 @@ def sauvegarder(sources, destinations, simulation, stop, msg, zips, nom, exclus=
                 # préparation, compression, puis copie et relecture de chaque emplacement
                 passes = 1 + (POIDS_7Z if fmt == "7z" else 1) + 2 * len(zippees)
                 suivi.total += passes * plan["taille"]
-            msg(T('Volume à traiter : {v:.1f} Mo', v=suivi.total / 1048576))
+            # taille réelle des fichiers, chacun compté une seule fois
+            taille = (sum(v[1] + 1 for v in mesure) if miroirs
+                      else plan["taille"] if plan and not plan["inutile"] else 0)
+            msg(T('Fichiers à sauvegarder : {v:.1f} Mo', v=taille / 1048576))
             msg(("progres", 0.0))
         for dest in miroirs:
             for source in sources:
@@ -1355,5 +1369,6 @@ def sauvegarder(sources, destinations, simulation, stop, msg, zips, nom, exclus=
         etat = T('Arrêté') if stop.is_set() else T('Fin')
         msg(("compteur", suivi.traites))
         msg(T('{etat} : {erreurs} erreur(s).', etat=etat, erreurs=suivi.erreurs))
-        msg(("fin", suivi.erreurs, stop.is_set()))
+        msg(("fin", suivi.erreurs, stop.is_set(), absents,
+             bool(absents) and len(absents) == len(destinations)))
         msg(None)

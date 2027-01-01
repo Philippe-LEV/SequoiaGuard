@@ -233,6 +233,7 @@ class Fenetre(Gtk.ApplicationWindow):
 
         self.connect("delete-event", self.croix)
         self.journal.get_buffer().create_tag("erreur", foreground="#e01b24")
+        self.journal.get_buffer().create_tag("avert", foreground="#b45309")
         self.connect("focus-in-event", lambda *_: setattr(self, "alerte", False))
         self.creer_indicateur()
         self.afficher()
@@ -750,6 +751,8 @@ fi
         if moteur.est_erreur(texte):
             self.alerte = True
             tampon.insert_with_tags_by_name(tampon.get_end_iter(), ligne, "erreur")
+        elif moteur.est_avertissement(texte):
+            tampon.insert_with_tags_by_name(tampon.get_end_iter(), ligne, "avert")
         else:
             tampon.insert(tampon.get_end_iter(), ligne)
         self.journal.scroll_to_mark(tampon.get_insert(), 0, False, 0, 0)
@@ -1608,13 +1611,23 @@ fi
             texte = T('{n} tâches terminées : {noms}', n=len(noms), noms=", ".join(noms))
         else:
             texte = T('{n} tâches terminées', n=len(noms))
+        absents = lot.get("absents", {})
+        if absents:
+            disques = ", ".join(dict.fromkeys(d for liste, _ in absents.values() for d in liste))
+            non = [n for n, (_, aucun) in absents.items() if aucun and n not in erreurs]
+            if len(noms) == 1 and non and not lot["arret"]:
+                texte = T('Tâche « {nom} » non effectuée : disque indisponible ({disques})', nom=noms[0], disques=disques)
+            else:
+                if non and len(noms) > 1:
+                    texte += T(', {c} non effectuée(s)', c=len(non))
+                texte += T(' – disque indisponible : {disques}', disques=disques)
         return texte
 
     def executer_selection(self):
         if self.en_cours or not self.quitter_reglages():
             return
         self.serie = [n for n, _ in sorted(self.taches.items(), key=ordre_alpha) if n in self.coches_taches]
-        self.bilan = [0, 0, 0]  # réussies, en erreur, ignorées
+        self.bilan = [0, 0, 0, 0]  # réussies, en erreur, ignorées, non effectuées
         self.aller("taches")
         noms = [n for n in self.serie if self.taches[n]["sources"] and self.taches[n]["destinations"]]
         if noms:
@@ -1640,6 +1653,8 @@ fi
             ignorees = self.bilan[2]
             self.ecrire(T('Série terminée : {a} réussie(s), {b} en erreur, {c} ignorée(s).',
                           a=self.bilan[0], b=self.bilan[1], c=ignorees))
+            if self.bilan[3]:
+                self.ecrire(T('{c} tâche(s) non effectuée(s) : disque indisponible', c=self.bilan[3]))
             self.bilan = None
         texte = ""
         if self.lot:
@@ -1729,15 +1744,18 @@ fi
             self.barre.set_fraction(0)
         self.afficher()
 
-    def terminer(self, erreurs, arrete):
+    def terminer(self, erreurs, arrete, absents=(), aucun=False):
         p = self.taches.get(self.tache)
         if p is None:
             return
         if self.bilan:
-            self.bilan[1 if erreurs else 0] += 1
-            if not erreurs and not arrete:  # réussie : on la décoche
+            self.bilan[1 if erreurs else 3 if aucun else 0] += 1
+            if not erreurs and not arrete and not aucun:  # réussie : on la décoche
                 self.coches_taches.discard(self.tache)
         etat = T('arrêtée') if arrete else T('{erreurs} erreur(s)', erreurs=erreurs) if erreurs else T('réussie')
+        if absents and not arrete and not erreurs:
+            etat = (T('non effectuée : disque indisponible') if aucun
+                    else T('réussie ({n} emplacement(s) indisponible(s))', n=len(absents)))
         self.actualiser_tailles(p)
         p["resultat"] = datetime.now().strftime("%d/%m/%Y %H:%M ") + etat
         self.enregistrer()
@@ -1749,6 +1767,8 @@ fi
             lot["finies"] += 1
         if erreurs:
             lot["erreurs"][self.tache] = erreurs
+        if absents:
+            lot.setdefault("absents", {})[self.tache] = (absents, aucun)
         if self.lot:
             self.ecrire(T('La tâche : "{tache}" {fin}', tache=self.tache,
                           fin=T('a été arrêtée') if arrete else T('est terminée')))

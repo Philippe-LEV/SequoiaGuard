@@ -327,5 +327,15 @@
   "Recherche de mise à jour impossible : {e}": "Recherche de mise à jour impossible : {e}",
   "Nouvelle version disponible : {v}": "Nouvelle version disponible : {v}",
   "Ouvrir la page de téléchargement ?": "Ouvrir la page de téléchargement ?",
-  "SequoiaGuard est à jour.": "SequoiaGuard est à jour."
+  "SequoiaGuard est à jour.": "SequoiaGuard est à jour.",
+    "Disque indisponible : {dest} (non sauvegardé)": "Disque indisponible : {dest} (non sauvegardé)",
+    "disque indisponible": "disque indisponible",
+    "emplacement(s) indisponible(s)": "emplacement(s) indisponible(s)",
+    "non effectuée : disque indisponible": "non effectuée : disque indisponible",
+    "réussie ({n} emplacement(s) indisponible(s))": "réussie ({n} emplacement(s) indisponible(s))",
+    "Tâche « {nom} » non effectuée : disque indisponible ({disques})": "Tâche « {nom} » non effectuée : disque indisponible ({disques})",
+    ", {c} non effectuée(s)": ", {c} non effectuée(s)",
+    " – disque indisponible : {disques}": " – disque indisponible : {disques}",
+    "{c} tâche(s) non effectuée(s) : disque indisponible": "{c} tâche(s) non effectuée(s) : disque indisponible",
+    "Fichiers à sauvegarder : {v:.1f} Mo": "Fichiers à sauvegarder : {v:.1f} Mo"
 }

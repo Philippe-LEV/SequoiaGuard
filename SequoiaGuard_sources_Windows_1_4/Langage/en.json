@@ -321,5 +321,15 @@
   "Recherche de mise à jour impossible : {e}": "Could not check for updates: {e}",
   "Nouvelle version disponible : {v}": "New version available: {v}",
   "Ouvrir la page de téléchargement ?": "Open the download page?",
-  "SequoiaGuard est à jour.": "SequoiaGuard is up to date."
+  "SequoiaGuard est à jour.": "SequoiaGuard is up to date.",
+    "Disque indisponible : {dest} (non sauvegardé)": "Drive unavailable: {dest} (not backed up)",
+    "disque indisponible": "drive unavailable",
+    "emplacement(s) indisponible(s)": "location(s) unavailable",
+    "non effectuée : disque indisponible": "not run: drive unavailable",
+    "réussie ({n} emplacement(s) indisponible(s))": "successful ({n} location(s) unavailable)",
+    "Tâche « {nom} » non effectuée : disque indisponible ({disques})": "Task “{nom}” not run: drive unavailable ({disques})",
+    ", {c} non effectuée(s)": ", {c} not run",
+    " – disque indisponible : {disques}": " – drive unavailable: {disques}",
+    "{c} tâche(s) non effectuée(s) : disque indisponible": "{c} task(s) not run: drive unavailable",
+    "Fichiers à sauvegarder : {v:.1f} Mo": "Files to back up: {v:.1f} MB"
 }

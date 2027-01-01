@@ -408,8 +408,17 @@ def exclu(nom, motifs):
     return any(fnmatch.fnmatch(nom.lower(), m.lower()) for m in motifs)
 
 
+def est_avertissement(texte):
+    """Disque indisponible, sans autre erreur : en orange, sans alerte."""
+    return (not texte.startswith(T('ERREUR'))
+            and not re.search(r"\b[1-9]\d* " + re.escape(T("erreur")), texte)
+            and any(T(m).lower() in texte.lower() for m in ('disque indisponible', 'emplacement(s) indisponible(s)')))
+
+
 def est_erreur(texte):
     """Vrai si la ligne du journal doit apparaître en rouge."""
+    if est_avertissement(texte):
+        return False
     return (texte.startswith(T('ERREUR'))
             or any(m in texte for m in (T('impossible'), T('refusés'), T('indisponible'), T('incomplète')))
             or bool(re.search(r"\b[1-9]\d* " + re.escape(T("erreur")), texte)))
@@ -1489,6 +1498,7 @@ def sauvegarder(sources, destinations, simulation, stop, msg, zips, nom, exclus=
     suivi.ignores = {cle_chemin(c) for c in r.get("ignores", ())}
     suivi.differentielle, suivi.cycle = r.get("differentielle", False), r.get("cycle", 7)
     suivi.chemins = noms_origine(sources) if r.get("chemins") else {}
+    absents = []  # emplacements débranchés
     try:
         if vss and not simulation:
             if est_admin():
@@ -1501,7 +1511,8 @@ def sauvegarder(sources, destinations, simulation, stop, msg, zips, nom, exclus=
         zippees, miroirs = [], []
         for dest in destinations:
             if not os.path.isdir(dest):
-                suivi.erreur(T('destination absente (disque débranché ?) : {dest}', dest=dest))
+                absents.append(dest)  # un avertissement, pas une erreur
+                msg(T('Disque indisponible : {dest} (non sauvegardé)', dest=dest))
             else:
                 (zippees if dest in zips else miroirs).append(dest)
         plan = None
@@ -1521,7 +1532,10 @@ def sauvegarder(sources, destinations, simulation, stop, msg, zips, nom, exclus=
                 # préparation, compression, puis copie et relecture de chaque emplacement
                 passes = 1 + (POIDS_7Z if fmt == "7z" else 1) + 2 * len(zippees)
                 suivi.total += passes * plan["taille"]
-            msg(T('Volume à traiter : {v:.1f} Mo', v=suivi.total / 1048576))
+            # taille réelle des fichiers, chacun compté une seule fois
+            taille = (sum(v[1] + 1 for v in mesure) if miroirs
+                      else plan["taille"] if plan and not plan["inutile"] else 0)
+            msg(T('Fichiers à sauvegarder : {v:.1f} Mo', v=taille / 1048576))
             msg(("progres", 0.0))
         for dest in miroirs:
             for source in sources:
@@ -1561,7 +1575,8 @@ def sauvegarder(sources, destinations, simulation, stop, msg, zips, nom, exclus=
         etat = T('Arrêté') if stop.is_set() else T('Fin')
         msg(("compteur", suivi.traites))
         msg(T('{etat} : {erreurs} erreur(s).', etat=etat, erreurs=suivi.erreurs))
-        msg(("fin", suivi.erreurs, stop.is_set()))
+        msg(("fin", suivi.erreurs, stop.is_set(), absents,
+             bool(absents) and len(absents) == len(destinations)))
         msg(None)
 
 
@@ -2042,6 +2057,7 @@ class Application(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self.croix)
         self.creer_icone()
         self.journal.tag_configure("erreur", foreground="#c01c28")
+        self.journal.tag_configure("avert", foreground="#b45309")
         self.bind("<FocusIn>", lambda e: self.alerte and self.alerter(False))
         if deplace:
             self.ecrire(T('Application déplacée : recochez « Lancement au démarrage » si besoin.'))
@@ -2918,13 +2934,23 @@ class Application(tk.Tk):
             texte = T('{n} tâches terminées : {noms}', n=len(noms), noms=", ".join(noms))
         else:
             texte = T('{n} tâches terminées', n=len(noms))
+        absents = lot.get("absents", {})
+        if absents:
+            disques = ", ".join(dict.fromkeys(d for liste, _ in absents.values() for d in liste))
+            non = [n for n, (_, aucun) in absents.items() if aucun and n not in erreurs]
+            if len(noms) == 1 and non and not lot["arret"]:
+                texte = T('Tâche « {nom} » non effectuée : disque indisponible ({disques})', nom=noms[0], disques=disques)
+            else:
+                if non and len(noms) > 1:
+                    texte += T(', {c} non effectuée(s)', c=len(non))
+                texte += T(' – disque indisponible : {disques}', disques=disques)
         return texte
 
     def executer_selection(self):
         if self.en_cours or not self.quitter_reglages():
             return
         self.serie = [n for n, _ in sorted(self.profils.items(), key=ordre_alpha) if n in self.coches_taches]
-        self.bilan = [0, 0, 0]  # réussies, en erreur, ignorées
+        self.bilan = [0, 0, 0, 0]  # réussies, en erreur, ignorées, non effectuées
         self.montrer("profils")
         noms = [n for n in self.serie if self.profils[n]["sources"] and self.profils[n]["destinations"]]
         if noms:
@@ -2950,6 +2976,8 @@ class Application(tk.Tk):
             ignorees = self.bilan[2]
             self.ecrire(T('Série terminée : {a} réussie(s), {b} en erreur, {c} ignorée(s).',
                           a=self.bilan[0], b=self.bilan[1], c=ignorees))
+            if self.bilan[3]:
+                self.ecrire(T('{c} tâche(s) non effectuée(s) : disque indisponible', c=self.bilan[3]))
             self.bilan = None
         texte = ""
         if self.lot:
@@ -3317,8 +3345,8 @@ class Application(tk.Tk):
         self.noter_journal(texte)
         self.journal["state"] = "normal"
         erreur = est_erreur(texte)
-        self.journal.insert("end", time.strftime("%H:%M  ") + texte + "\n",
-                            ("erreur",) if erreur else ())
+        style = ("erreur",) if erreur else ("avert",) if est_avertissement(texte) else ()
+        self.journal.insert("end", time.strftime("%H:%M  ") + texte + "\n", style)
         if erreur:
             self.alerter(True)
         self.journal.see("end")
@@ -3330,9 +3358,12 @@ class Application(tk.Tk):
         for b in self.boutons:
             b["state"] = "disabled" if en_cours else "normal"
         self.arret["state"] = "normal" if en_cours else "disabled"
-        self.barre.start() if en_cours else self.barre.stop()
-        if not en_cours:
-            self.barre.configure(mode="indeterminate", value=0)
+        if en_cours:
+            self.barre.configure(mode="indeterminate")
+            self.barre.start()
+        else:  # au repos : barre vide
+            self.barre.stop()
+            self.barre.configure(mode="determinate", value=0)
         self.afficher()
 
     def lancer(self, simulation, nom=None, auto=False):
@@ -3371,15 +3402,18 @@ class Application(tk.Tk):
         threading.Thread(target=fonction, daemon=True, args=arguments).start()
         self.suivre()
 
-    def terminer(self, erreurs, arrete):
+    def terminer(self, erreurs, arrete, absents=(), aucun=False):
         p = self.profils.get(self.tache)
         if p is None:
             return
         if self.bilan:
-            self.bilan[1 if erreurs else 0] += 1
-            if not erreurs and not arrete:  # réussie : on la décoche
+            self.bilan[1 if erreurs else 3 if aucun else 0] += 1
+            if not erreurs and not arrete and not aucun:  # réussie : on la décoche
                 self.coches_taches.discard(self.tache)
         etat = T('arrêtée') if arrete else T('{erreurs} erreur(s)', erreurs=erreurs) if erreurs else T('réussie')
+        if absents and not arrete and not erreurs:
+            etat = (T('non effectuée : disque indisponible') if aucun
+                    else T('réussie ({n} emplacement(s) indisponible(s))', n=len(absents)))
         self.actualiser_tailles(p)
         p["resultat"] = datetime.now().strftime("%d/%m/%Y %H:%M ") + etat
         self.enregistrer()
@@ -3391,6 +3425,8 @@ class Application(tk.Tk):
             lot["finies"] += 1
         if erreurs:
             lot["erreurs"][self.tache] = erreurs
+        if absents:
+            lot.setdefault("absents", {})[self.tache] = (absents, aucun)
         if self.lot:
             self.ecrire(T('La tâche : "{tache}" {fin}', tache=self.tache,
                           fin=T('a été arrêtée') if arrete else T('est terminée')))
