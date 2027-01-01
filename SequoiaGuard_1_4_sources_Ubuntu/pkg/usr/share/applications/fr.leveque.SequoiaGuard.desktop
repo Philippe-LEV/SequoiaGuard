@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SequoiaGuard
+Comment=Sauvegarde de dossiers
+Exec=sequoiaguard
+Icon=sequoiaguard
+Categories=Utility;
+StartupWMClass=sequoiaguard
