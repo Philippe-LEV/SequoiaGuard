@@ -17,30 +17,14 @@ Application de sauvegarde de dossiers pour Windows et Ubuntu (GTK).
 
 ## Installation
 
-Téléchargez la [dernière version](https://github.com).
+Téléchargez la [dernière version](https://github.com/Philippe-LEV/SequoiaGuard/releases/latest).
 
-- Windows : lancez `SequoiaGuard_Setup_1.3.exe`.
+- Windows : lancez `SequoiaGuard_Setup_1.4.exe`.
 - Ubuntu : dans le dossier du paquet, lancez la commande ci-dessous.
 
-```bash
-sudo apt install ./sequoiaguard_1_3_all.deb
 ```
-
-### Codes de retour de l'installateur Windows (Inno Setup)
-
-Pour un déploiement automatisé (Microsoft Store, WinGet, Intune), l'installateur accepte les commutateurs silencieux `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` et renvoie les codes de sortie suivants :
-
-| Code de retour | Signification |
-|---|---|
-| **0** | Installation réussie |
-| **1** | Échec d'initialisation de l'installateur |
-| **2** | Installation annulée par l'utilisateur |
-| **3** | Erreur fatale lors de la préparation de l'étape suivante |
-| **4** | Erreur fatale lors de l'exécution de l'installation |
-| **5** | Installation annulée par l'utilisateur (invite de confirmation) |
-| **6** | L'installateur a été arrêté de force par le débogueur |
-| **7** | Échec de la préparation de l'installation (système incompatible) |
-| **8** | Redémarrage requis pour terminer l'installation |
+sudo apt install ./sequoiaguard_1_4_all.deb
+```
 
 ## Préparer une tâche
 
@@ -64,4 +48,3 @@ Pour un déploiement automatisé (Microsoft Store, WinGet, Intune), l'installate
 ## Licence
 
 © 2026 Philippe LEVEQUE. Distribué sous [licence MIT](license.html). Avec l’aide de Claude AI.
-
