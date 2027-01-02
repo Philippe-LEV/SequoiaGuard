@@ -1,50 +1,47 @@
 # SequoiaGuard
 
-**Philippe LEVEQUE, [licence MIT](license.html). Avec l’aide de Claude AI.**
-
-Application de sauvegarde de dossiers pour Windows et Ubuntu (GTK).
+SequoiaGuard est une application de sauvegarde de dossiers et de fichiers, programmable, pour Windows et Ubuntu.
 
 ![Liste des tâches](images/taches.png)
 
-## Fonctions
+[Télécharger](https://github.com/Philippe-LEV/SequoiaGuard/releases/latest) · [Mode d’emploi](Mode_emploi_SequoiaGuard.pdf) · [Licence MIT](LICENSE)
 
-- Des tâches de sauvegarde : plusieurs dossiers et fichiers vers un ou plusieurs emplacements.
-- Lancement manuel, quotidien, hebdomadaire ou mensuel, avec rattrapage des sauvegardes manquées.
-- Archives 7z, tar.zst ou ZIP, ou copie sans compression.
-- Sauvegarde complète ou différentielle, protection par mot de passe en 7z.
-- Restauration classée par emplacement de sauvegarde.
-- Taille des données, espace libre, journal et notifications.
+## Vos tâches
 
-## Installation
+Chaque tâche regroupe ce qu’il faut sauvegarder et où le copier. La liste indique la dernière exécution, la prochaine et la taille. Une icône de calendrier signale une tâche programmée.
 
-Téléchargez la [dernière version](https://github.com/Philippe-LEV/SequoiaGuard/releases/latest).
+![Vos tâches](images/taches.png)
 
-- Windows : lancez `SequoiaGuard_Setup_1.4.exe`.
-- Ubuntu : dans le dossier du paquet, lancez la commande ci-dessous.
+## Sélectionner et agir
 
-```
-sudo apt install ./sequoiaguard_1_4_all.deb
-```
+Cochez une ou plusieurs tâches. Exécuter et Effacer agissent sur plusieurs tâches ; Restaurer, Modifier et Renommer sur une seule.
 
-## Préparer une tâche
+![Sélectionner et agir](images/tache_selectionnee.png)
 
-![Dossiers et sous-dossiers](images/liste_dossiers.png)
+## Choisir les dossiers
 
-![Réglages d’une tâche](images/reglage_tache.png)
+Dans l’onglet Dossiers, indiquez les dossiers et fichiers à sauvegarder, cochez les sous-dossiers voulus et ajoutez un ou plusieurs emplacements de copie. Terminez par Enregistrer la tâche.
 
-## Restauration
+![Choisir les dossiers](images/dossiers.png)
+
+## Régler la tâche
+
+Dans l’onglet Réglages, choisissez la fréquence, les jours, les heures et les exclusions. La compression permet de choisir le format, le niveau, le nombre d’archives gardées, une sauvegarde complète ou différentielle et, en 7z, un mot de passe. Simuler ou Exécuter lance l’essai ou la sauvegarde.
+
+![Régler la tâche](images/reglages.png)
+
+## Restaurer
+
+Cochez une tâche, cliquez sur Restaurer, choisissez une sauvegarde par emplacement et date, puis Restaurer cette sauvegarde. Parcourir permet de choisir un fichier vous-même.
 
 ![Restaurer](images/restaurer.png)
 
 ## Paramètres
 
+Réglez le démarrage, la zone de notification, les tâches manquées, les mises à jour, la langue, le mode administrateur et Shadow Copy pour les fichiers ouverts. Les sauvegardes programmées ne se lancent que si SequoiaGuard est ouvert ou réduit.
+
 ![Paramètres](images/parametres.png)
 
-## Documents
+---
 
-- [Mode d’emploi (PDF)](Mode_emploi_SequoiaGuard.pdf)
-- [Licence](license.html), [confidentialité](privacy.html), [conditions d’utilisation](terms.html)
-
-## Licence
-
-© 2026 Philippe LEVEQUE. Distribué sous [licence MIT](license.html). Avec l’aide de Claude AI.
+© 2026-2027 Philippe LEVEQUE · Avec l’aide de Claude AI · Licence MIT
